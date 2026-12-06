@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>150pt × 4Layer スクリーナー（Android Web）</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #090f1d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --ss: #f59e0b;
+      --s: #22c55e;
+      --a: #38bdf8;
+      --b: #eab308;
+      --c: #64748b;
+      --d: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .title { font-size: 15px; font-weight: 700; }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    button, select, input[type="search"] {
+      font-family: inherit;
+      color: var(--text);
+    }
+    .btn-sm {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sm:active { border-color: var(--accent); }
+
+    /* メインタブ切替 */
+    .main-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .main-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .main-tab.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    input[type="search"], select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      padding: 8px 10px;
+    }
+    .strategy-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .strategy-row select { flex: 1; padding: 6px 8px; font-size: 12px; }
+    .chip-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .result-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, transform 0.08s ease;
+    }
+    .card:active { transform: scale(0.99); border-color: var(--accent); }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .stock-name { font-size: 15px; font-weight: 700; }
+    .stock-code { font-size: 12px; color: var(--muted); margin-left: 4px; }
+    .rank-badge {
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .r-SS { background: var(--ss); }
+    .r-S  { background: var(--s); }
+    .r-A  { background: var(--a); }
+    .r-B  { background: var(--b); }
+    .r-C  { background: var(--c); color: #fff; }
+    .r-D  { background: var(--d); color: #fff; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .tag.opp  { border-color: #22c55e; color: #bbf7d0; }
+    .tag.warn { border-color: #f59e0b; color: #fde68a; }
+    .tag.cyc  { border-color: #38bdf8; color: #bae6fd; }
+    .action-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .cap-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .sub-status { font-size: 11px; color: #cbd5e1; margin-bottom: 3px; }
+    .reason { font-size: 12px; color: var(--muted); }
+
+    /* 基準・マニュアルビュー */
+    .manual-wrap {
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .manual-intro {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .manual-intro strong { color: var(--accent); }
+    details.acc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    details.acc summary {
+      list-style: none;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    details.acc summary::-webkit-details-marker { display: none; }
+    details.acc summary::after {
+      content: "＋";
+      font-size: 14px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    details.acc[open] summary::after { content: "－"; }
+    .acc-body {
+      padding: 0 12px 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 12px;
+    }
+    .rule-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .rule-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    .pts-pill {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .criteria-box {
+      color: #e2e8f0;
+      margin-bottom: 6px;
+      padding-left: 8px;
+      border-left: 2px solid var(--accent);
+    }
+    .why-box {
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.7);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+    }
+    .why-label {
+      color: #fbbf24;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 11px;
+    }
+    .mini-table th, .mini-table td {
+      border: 1px solid var(--border);
+      padding: 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .mini-table th {
+      background: var(--surface-2);
+      color: var(--accent);
+    }
+    [hidden] { display: none !important; }
+
+    /* 詳細ボトムシート */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+    }
+    .overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      border-top: 1px solid var(--border);
+      padding: 14px 14px 28px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: -14px;
+      background: var(--bg);
+      padding: 4px 0 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+      z-index: 2;
+    }
+    .sec {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .sec-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--accent); }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(148,163,184,0.15);
+    }
+    .kv:last-child { border-bottom: none; }
+    .prio-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+    .prio-title { font-size: 11px; font-weight: 700; color: #fbbf24; margin-bottom: 4px; }
+    ul.logs { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: #e2e8f0; }
+    ul.logs li { margin-bottom: 3px; }
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12px;
+    }
+    .save-note { font-size: 11px; color: #4ade80; margin-top: 4px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <div>
+        <div class="title">150pt × 4Layer スクリーナー</div>
+        <div class="meta" id="sourceMeta">読込中...</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-sm" id="reloadBtn" type="button">再読込</button>
+        <button class="btn-sm" id="resetBtn" type="button">リセット</button>
+      </div>
+    </div>
+
+    <nav class="main-tabs" aria-label="画面切替">
+      <button class="main-tab active" id="tabListBtn" type="button">銘柄一覧</button>
+      <button class="main-tab" id="tabManualBtn" type="button">基準・マニュアル</button>
+    </nav>
+
+    <div id="listControls">
+      <div class="controls-row">
+        <input type="search" id="searchInput" placeholder="銘柄名・コード・ルール・メモで検索..." />
+        <select id="sortSelect" aria-label="並び替え">
+          <option value="score_desc">総合スコア順</option>
+          <option value="quant_desc">定量スコア順</option>
+          <option value="qual_desc">定性スコア順</option>
+          <option value="cap_desc">上限枠(Cap)順</option>
+          <option value="code_asc">コード順</option>
+        </select>
+      </div>
+
+      <div class="strategy-row">
+        <span>戦略ウェイト:</span>
+        <select id="strategySelect" aria-label="戦略ウェイト選択">
+          <option value="STD">標準（バランス型）</option>
+          <option value="A">応用A：割安バリュー型</option>
+          <option value="B">応用B：成長グロース型</option>
+          <option value="C">応用C：高配当インカム型</option>
+          <option value="D">応用D：超優良クオリティ型</option>
+          <option value="E">応用E：ターンアラウンド型（割安・耐久・カタリスト）</option>
+          <option value="F">応用F：資本効率是正型</option>
+          <option value="G">応用G：リカーリング/モート型</option>
+          <option value="H">応用H：ディフェンシブ型</option>
+          <option value="I">応用I：シクリカル底打ち逆張り</option>
+        </select>
+      </div>
+
+      <div class="chip-bar" id="chipBar">
+        <button class="chip" data-filter="actionable">SS/S 好機</button>
+        <button class="chip" data-filter="cyc_bottom">Cyclical底打ち</button>
+        <button class="chip" data-filter="peak_trim">ピーク利確・新規停止</button>
+        <button class="chip" data-filter="cap_limited">Cap制限あり</button>
+        <button class="chip" data-filter="type_Cyclical">Cyclical</button>
+        <button class="chip" data-filter="type_Semi-Cyclical">Semi-Cyclical</button>
+        <button class="chip" data-filter="type_Growth">Growth</button>
+        <button class="chip" data-filter="type_Defensive">Defensive</button>
+        <button class="chip" data-filter="show_d">Dランク表示</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- タブ1: 銘柄一覧 -->
+  <section id="listView">
+    <div class="result-bar">
+      <span id="countLabel">該当: 0件</span>
+      <span id="strategyLabel">標準（バランス型）</span>
+    </div>
+    <main class="list" id="stockList"></main>
+  </section>
+
+  <!-- タブ2: 分析フレームワーク・スコアリングマニュアル -->
+  <section id="manualView" class="manual-wrap" hidden>
+    <div class="manual-intro">
+      <strong>運用マニュアル概要（150点満点 × 4レイヤー構造）</strong><br />
+      本フレームワークは、企業の基礎体力（<strong>定量100点＋定性50点＝150点満点</strong>）と、外部環境・景気循環・テクニカルの執行制御（<strong>Veto ＞ Cycle &amp; Cap ＞ Trigger</strong>）を分離して判定します。各項目をタップすると「基準値」と「なぜその基準にするのか（理由）」を確認できます。
+    </div>
+
+    <!-- 1. 定量100点 -->
+    <details class="acc" open>
+      <summary>1. 定量スコアリング（100点満点：5次元 × 素点20点）</summary>
+      <div class="acc-body">
+        <div class="why-box" style="margin-top:8px;">
+          <span class="why-label">設計理由:</span>
+          単一指標（低PERだけ、高成長だけ）の偏りを防ぐため、企業価値を構成する5つの軸に20点ずつ均等配分しています。戦略選択時はこの素点20点にウェイト係数（合計5.00）を掛けて100点満点へ換算します。
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>① 成長性（売上・営業利益・EPSの伸び）</span><span class="pts-pill">素点 0〜20点</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong> 16〜20点＝増収増益基調（営業利益成長+10%以上・過去3〜5年も拡大）／10〜15点＝緩やかな増益・横ばい圏／0〜9点＝減収減益トレンド・構造的な利益縮小
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>利益のパイが拡大しなければ長期的な株価上昇や複利効果が期待できないため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>② 収益性・資本効率（ROIC・ROE・営業利益率）</span><span class="pts-pill">素点 0〜20点</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong> 16〜20点＝ROIC 10%超・ROE 12%超・高い営業利益率（業種上位）／10〜15点＝ROE 8〜12%・資本コスト並み／0〜9点＝ROE 8%未満の低収益・赤字体質
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>投下資本に対して効率よく稼ぐ力（価格決定力・参入障壁）がないと、売上増が企業価値の積み上げに直結しないため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>③ 割安性（PER・PBR・EV/EBITDA・5年レンジ）</span><span class="pts-pill">素点 0〜20点</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong> 16〜20点＝過去5年バリュエーション下限圏・PBR 1倍割れ水準（解散価値近傍）／10〜15点＝過去平均並みの適正水準／0〜9点＝5年レンジ上限圏・期待先行の割高水準
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>どれほど優良企業でも、期待が織り込まれすぎた高値掴みをすると期待リターンが低下し下値リスクが大きくなるため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>④ 安全性（自己資本比率・ネットD/Eレシオ）</span><span class="pts-pill">素点 0〜20点</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong> 16〜20点＝自己資本比率 50%以上・実質無借金（ネットD/E 0以下）／10〜15点＝自己資本比率 30〜49%・ネットD/E 0.5倍以下／0〜9点＝自己資本比率 25%未満・有利子負債過多
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>金利上昇や景気後退ショックが起きた際、増資や事業縮小を迫られず生き残る耐久力を担保するため（特にシクリカル銘柄で重要）。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>⑤ 現金創出力・株主還元（営業CF・FCF・配当/自社株買い）</span><span class="pts-pill">素点 0〜20点</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong> 16〜20点＝営業CF安定黒字・FCF潤沢・累進配当や機動的な自社株買いを実施／10〜15点＝営業CF黒字維持・標準的な配当性向（30%前後）／0〜9点＝営業CF不安定・FCF赤字常態化・還元消極的
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>会計上の利益だけでなく「実際に手元に残る現金」と「株主へ還元する姿勢」を確認し、黒字倒産や現金の死蔵を見抜くため。</div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 2. 定性50点 -->
+    <details class="acc" open>
+      <summary>2. 定性スコアリング（50点満点：5領域 × 10点満点）</summary>
+      <div class="acc-body">
+        <div class="why-box" style="margin-top:8px;">
+          <span class="why-label">なぜ定性50点が必要か:</span>
+          定量データは「過去〜現在の結果」に過ぎません。過去の財務が良くても構造衰退が始まった「万年割安株（バリュートラップ）」を除外し、逆に数字が改善途上でも変化の兆しがある銘柄を拾うため、5領域×10点（計50点）のルーブリックで採点します。
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>① 競争優位性・モート（参入障壁の持続性）</span><span class="pts-pill">0〜10点</span></div>
+          <div class="criteria-box">
+            <strong>判定基準:</strong> 9〜10点＝高いスイッチングコスト・特許/技術独占・ネットワーク効果があり値上げが可能／6〜8点＝特定領域で強いシェアや顧客基盤を持つ／0〜5点＝価格競争に晒されやすく差別化が乏しい
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>現在の高利益率が3年・5年後も競合に奪われずに維持できるかどうかは、モートの深さで決まるため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>② 業界構造・市場ポジショニング</span><span class="pts-pill">0〜10点</span></div>
+          <div class="criteria-box">
+            <strong>判定基準:</strong> 9〜10点＝市場全体が構造拡大（省力化・AI/半導体・インフラ更新等）かつ上位寡占／6〜8点＝成熟市場だが残存者利益やシェア拡大余地あり／0〜5点＝市場縮小・過剰供給・規制逆風が強い
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>個別企業の努力だけでは逆らいにくい「業界全体の追い風・向かい風」と、業界内の価格交渉力を測るため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>③ 経営陣の質・資本配分（ROIC経営・還元規律）</span><span class="pts-pill">0〜10点</span></div>
+          <div class="criteria-box">
+            <strong>判定基準:</strong> 9〜10点＝資本コスト意識が明確で、政策保有株縮減・PBR1倍割れ是正・高ROIC投資を実行／6〜8点＝中計目標が現実的で配当・投資バランスが妥当／0〜5点＝現預金の抱え込み・低採算事業放置・希薄化リスクあり
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>日本株では「稼いだ利益をどう配分するか（無駄なM&amp;Aや現金溜め込みをせず企業価値に変えるか）」で中長期の株価格差が大きく開くため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>④ カタリスト・業績変化の蓋然性</span><span class="pts-pill">0〜10点</span></div>
+          <div class="criteria-box">
+            <strong>判定基準:</strong> 9〜10点＝受注底打ち・価格改定浸透・新製品立ち上がり・構造改革完了など業績変化の根拠が明確／6〜8点＝既存の成長ドライバーが順調に推移／0〜5点＝当面の変化材料が見当たらず停滞長期化の懸念
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>割安なだけの銘柄がいつまでも放置されるのを防ぎ、市場の再評価（リレーティング）が起きるきっかけの有無を判定するため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>⑤ ガバナンス・会計透明性・テールリスク耐性</span><span class="pts-pill">0〜10点</span></div>
+          <div class="criteria-box">
+            <strong>判定基準:</strong> 9〜10点＝開示が誠実・特定顧客や単一国への過度な依存なし・不祥事履歴なし／6〜8点＝標準的なガバナンス体制で重大な懸念なし／0〜5点＝特定顧客/規制依存が極端・会計処理やガバナンスに不透明感
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>一度の不正会計や主力顧客離脱、規制ショックで前提が崩れる「致命的な下振れリスク（テールリスク）」を事前に減点するため。</div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 3. 総合ランク判定 -->
+    <details class="acc">
+      <summary>3. 総合ランク判定基準（SS〜D）と複合条件の理由</summary>
+      <div class="acc-body">
+        <div class="why-box" style="margin-top:8px;">
+          <span class="why-label">なぜ単純な合計点だけで決めないのか:</span>
+          一時的な特需や超低PBRだけで合計90点を超えた「定性面が弱い銘柄」を主力候補に混ぜないため、<strong>定量下限・定性下限・Veto</strong>を組み合わせた複合条件にしています。
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>SSランク（最優先・主力候補）</span><span class="pts-pill">合計120点以上</span></div>
+          <div class="criteria-box"><strong>条件:</strong> 合計120点以上 <strong>かつ</strong> 定量80点以上 <strong>かつ</strong> 定性40点以上</div>
+          <div class="why-box"><span class="why-label">理由:</span>財務数値（8割超）と事業の質・将来性（8割超）の双方が極めて高いレベルで揃った銘柄だけを最上位に限定するため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>Sランク（本命・押し目エントリー対象）</span><span class="pts-pill">合計105点以上</span></div>
+          <div class="criteria-box"><strong>条件:</strong> 合計105点以上 <strong>かつ</strong> 定量70点以上 <strong>かつ</strong> 定性35点以上</div>
+          <div class="why-box"><span class="why-label">理由:</span>定量・定性ともに7割以上の合格水準を満たし、L3テクニカル条件が整えば積極的に資金を投じられる主力水準を定義するため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>Aランク（打診買い・条件監視候補）</span><span class="pts-pill">合計85〜90点以上</span></div>
+          <div class="criteria-box"><strong>条件:</strong> （合計90点以上 かつ 定量65点以上 かつ 定性30点以上）または（合計85点以上 かつ 定性35点以上）</div>
+          <div class="why-box"><span class="why-label">理由:</span>総合力のある銘柄に加え、直近の定量数値がやや控えめでも定性評価（35点以上＝モートや変化の兆し）が高い銘柄を打診候補として拾うため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>Bランク（バリュートラップ警戒枠）</span><span class="pts-pill">合計90点以上・定性29点以下</span></div>
+          <div class="criteria-box"><strong>条件:</strong> 合計90点以上 <strong>かつ</strong> 定性29点以下</div>
+          <div class="why-box"><span class="why-label">理由:</span>数値上の割安さや過去の数字だけで90点を超えたが、定性評価が6割未満の銘柄をAランクから隔離し、安易な飛びつきを防ぐため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>Cランク（監視継続）／ Dランク（Veto除外）</span><span class="pts-pill">C: 基準未満 / D: 除外</span></div>
+          <div class="criteria-box"><strong>条件:</strong> C＝上記以外の通常水準／D＝Veto（生存基準）抵触時は点数に関わらず強制D・Cap 0%</div>
+          <div class="why-box"><span class="why-label">理由:</span>優位性が不十分な銘柄（C）への資金分散を避け、財務・資金繰り危機の銘柄（D）を機械的に排除して大損を防ぐため。</div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 4. 4レイヤー・シクリカル制御 -->
+    <details class="acc">
+      <summary>4. 4レイヤー判定＆シクリカル制御（Veto ＞ Cycle &amp; Cap ＞ Trigger）</summary>
+      <div class="acc-body">
+        <div class="rule-card">
+          <div class="rule-head"><span>最優先ルール：Veto ＞ Cycle &amp; Cap ＞ Trigger</span><span class="pts-pill">決定優先順位</span></div>
+          <div class="criteria-box">
+            <strong>判定順:</strong> ①Veto（生存確認）→ ②Cycle &amp; Cap（サイクル局面・資金上限）→ ③Trigger（チャート執行条件）
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>どれほどチャート（Trigger）が良く見えても、財務危機（Veto）や景気循環の天井・地政学リスク（Cycle &amp; Cap）を無視すると大きなドローダウンにつながるため、守りのフィルタを常に上位に置いています。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>Veto（シクリカル生存基準・ノックアウト）</span><span class="pts-pill">除外判定</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong><br />
+            ・Cyclical：<strong>2期連続の営業CFマイナス＋手元資金減少</strong>、または <strong>自己資本比率25%未満 かつ ネットD/E &gt; 1.0</strong><br />
+            ・非Cyclical：<strong>2期連続の営業CFマイナス＋手元資金減少</strong>、または <strong>自己資本比率20%未満 かつ ネットD/E &gt; 1.5</strong>
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>景気敏感株は底打ち圏で「一時的な1期の赤字・CF悪化」が起きるのが自然なため1期悪化は許容し、真に危険な「連続キャッシュ流出＋財務脆弱」だけを弾くため。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>シクリカル4項目（Stock_Type / Phase / Mode / Rule）</span><span class="pts-pill">循環制御</span></div>
+          <div class="criteria-box">
+            <strong>定義:</strong><br />
+            ・<code>Stock_Type</code>：Cyclical / Semi-Cyclical / Growth / Defensive<br />
+            ・<code>Cyclical_Mode</code>：Cyclical のみ On（他は Off）<br />
+            ・<code>Cycle_Phase</code> &amp; <code>Cycle_Action_Rule</code>：<br />
+            　- <code>Peak_Overheat</code> → <code>No_New_Buy_Trim</code>（新規買い停止・利確/トレール優先）<br />
+            　- <code>Bottom_Recovery</code> → L3が <code>Bottom_Reversal</code> なら <code>Accumulate_Staged</code>（分割打診）、未確認なら <code>Wait_Bottom</code><br />
+            　- <code>Contraction</code> → <code>Wait_Bottom</code>（底固め待ち）<br />
+            　- <code>Expansion</code> / <code>NA</code> → <code>Trend_Follow</code>
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>好況ピーク時は業績数値が最高になりやすいため、ランク自体は降格せず（企業の実力は維持したまま）行動ルール側で高値掴みを止めるため。また大底圏では200日線回復を待つと遅れるため、反転初動で初期20〜30%の分割打診を許可しています。</div>
+        </div>
+
+        <div class="rule-card">
+          <div class="rule-head"><span>レイヤー0・2・3 の役割と L2 Cap（上限枠）</span><span class="pts-pill">Cap 100 / 50 / 0%</span></div>
+          <div class="criteria-box">
+            <strong>基準値:</strong><br />
+            ・L0（マクロ・金利・為替）：選択する戦略ウェイトや感応度確認の前提条件<br />
+            ・L2（環境・地政学・大型投資負担）：<code>Neutral</code>＝Cap 100%／<code>Geo_High</code>・<code>Capex_Drag</code>＝Cap 50%／Veto＝Cap 0%<br />
+            ・L3（テクニカル執行）：<code>Trend_Up_Pullback</code> / <code>Bottom_Reversal</code> で執行、<code>Overbought_Wait</code> は押し目待ち
+          </div>
+          <div class="why-box"><span class="why-label">理由:</span>地政学や巨額投資負担など外部・構造リスクがある銘柄に対し、「買う／買わない」の極端な二択ではなくポジション上限枠（50%制限など）でリスク量を精密に制御するため。</div>
+        </div>
+      </div>
+    </details>
+
+    <!-- 5. 戦略ウェイト一覧 -->
+    <details class="acc">
+      <summary>5. 戦略ウェイト（STD〜応用I）の配分比率と使い分け</summary>
+      <div class="acc-body">
+        <div class="why-box" style="margin-top:8px;">
+          <span class="why-label">使い分けの理由:</span>
+          全戦略で係数合計を <strong>5.00</strong> に統一しているため、戦略を切り替えても100点満点のスケールが崩れず、同じ銘柄が「どの投資スタイルなら高評価になるか」を公平に比較できます。
+        </div>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>戦略</th>
+              <th>重み [成長/効率/割安/安全/現金]</th>
+              <th>狙い・使う場面</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>STD 標準</strong></td><td>1.00 / 1.00 / 1.00 / 1.00 / 1.00</td><td>偏りなく総合力でスクリーニングする基本軸</td></tr>
+            <tr><td><strong>応用A バリュー</strong></td><td>0.50 / 1.00 / 1.75 / 1.00 / 0.75</td><td>PBR/PERの割安度と財務安全性を重視する逆張り</td></tr>
+            <tr><td><strong>応用B グロース</strong></td><td>1.75 / 1.50 / 0.50 / 0.50 / 0.75</td><td>高い利益成長と資本効率（ROIC）を最優先</td></tr>
+            <tr><td><strong>応用C インカム</strong></td><td>0.50 / 0.75 / 1.00 / 1.25 / 1.50</td><td>営業CFの安定性と配当・還元余力を重視</td></tr>
+            <tr><td><strong>応用D クオリティ</strong></td><td>1.00 / 1.75 / 0.50 / 0.75 / 1.00</td><td>高ROIC・高収益の優良企業を押し目で拾う</td></tr>
+            <tr><td><strong>応用E ターンアラウンド</strong></td><td>0.75 / 0.75 / 1.50 / 1.00 / 1.00</td><td>業績底打ち・構造改革の割安株を狙う</td></tr>
+            <tr><td><strong>応用F 資本効率是正</strong></td><td>0.50 / 1.00 / 1.50 / 1.00 / 1.00</td><td>PBR1倍割れ×還元強化・資本配分改善狙い</td></tr>
+            <tr><td><strong>応用G モート型</strong></td><td>1.25 / 1.75 / 0.50 / 0.75 / 0.75</td><td>継続課金・高い参入障壁を持つ高効率企業</td></tr>
+            <tr><td><strong>応用H ディフェンシブ</strong></td><td>0.50 / 1.00 / 0.75 / 1.50 / 1.25</td><td>景気後退・金利変動時の守り（安全性・CF重視）</td></tr>
+            <tr><td><strong>応用I シクリカル底打ち</strong></td><td>0.50 / 0.75 / 1.75 / 1.50 / 0.50</td><td>PBR下限圏×高い財務安全性で不況期を耐える底打ち狙い</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true">
+    <div class="sheet" id="detailSheet"></div>
+  </div>
+
+  <script>
+    // 次元順: [成長性, 収益性・効率, 割安性, 安全性, 現金・還元]（係数合計 5.00 = 100点満点）
+    const DEFAULT_CONFIG = {
+      version: "v2026.12-cyc1",
+      regime: "L0: 金利高止まり / 円安感応注意",
+      strategies: {
+        STD: { name: "標準（バランス型）", w: [1.00, 1.00, 1.00, 1.00, 1.00] },
+        A:   { name: "応用A：割安バリュー型", w: [0.50, 1.00, 1.75, 1.00, 0.75] },
+        B:   { name: "応用B：成長グロース型", w: [1.75, 1.50, 0.50, 0.50, 0.75] },
+        C:   { name: "応用C：高配当インカム型", w: [0.50, 0.75, 1.00, 1.25, 1.50] },
+        D:   { name: "応用D：超優良クオリティ型", w: [1.00, 1.75, 0.50, 0.75, 1.00] },
+        E:   { name: "応用E：ターンアラウンド型", w: [0.75, 0.75, 1.50, 1.00, 1.00] },
+        F:   { name: "応用F：資本効率是正型", w: [0.50, 1.00, 1.50, 1.00, 1.00] },
+        G:   { name: "応用G：リカーリング/モート型", w: [1.25, 1.75, 0.50, 0.75, 0.75] },
+        H:   { name: "応用H：ディフェンシブ型", w: [0.50, 1.00, 0.75, 1.50, 1.25] },
+        I:   { name: "応用I：シクリカル底打ち逆張り", w: [0.50, 0.75, 1.75, 1.50, 0.50] }
+      }
+    };
+
+    const SAMPLE_DATA = {
+      generated_at: "2026-12-06 22:00 JST (Sample)",
+      stocks: [
+        {
+          code: "8035", name: "東京エレクトロン",
+          Stock_Type: "Cyclical", Cycle_Phase: "Peak_Overheat",
+          veto: false, veto_reason: "",
+          raw20: [16, 18, 11, 18, 16], qual50: 41,
+          l0: "為替感応度高・外需変動", l2_flag: "Geo_High", l2_cap: 50,
+          l3_signal: "Overbought_Wait",
+          metrics: "PBR 5年レンジ上限圏 / 営業利益率高水準 / 受注伸び鈍化",
+          comment: "好況ピーク圏のため新規買い見送り・利確／トレーリング優先。地政学Cap 50%。"
+        },
+        {
+          code: "3407", name: "旭化成",
+          Stock_Type: "Cyclical", Cycle_Phase: "Bottom_Recovery",
+          veto: false, veto_reason: "",
+          raw20: [8, 10, 17, 16, 11], qual50: 35,
+          l0: "金利高止まり・素材市況", l2_flag: "Capex_Drag", l2_cap: 50,
+          l3_signal: "Bottom_Reversal",
+          metrics: "PBR 0.8倍台（5年下限圏） / 自己資本比率48% / 25日線反発・出来高増",
+          comment: "市況底打ち初動。200日線下だが安値切り上げ・出来高増を確認し分割打診枠50%内で検討。"
+        },
+        {
+          code: "6861", name: "キーエンス",
+          Stock_Type: "Growth", Cycle_Phase: "NA",
+          veto: false, veto_reason: "",
+          raw20: [15, 20, 6, 20, 18], qual50: 46,
+          l0: "金利高止まり・FA需要", l2_flag: "Neutral", l2_cap: 100,
+          l3_signal: "Trend_Up_Pullback",
+          metrics: "高ROIC・実質無借金 / 25日線近傍の押し目形成",
+          comment: "高い収益性とキャッシュ創出力を維持。押し目水準で本命検討。"
+        },
+        {
+          code: "8766", name: "東京海上HD",
+          Stock_Type: "Semi-Cyclical", Cycle_Phase: "Expansion",
+          veto: false, veto_reason: "",
+          raw20: [14, 15, 13, 15, 16], qual50: 42,
+          l0: "金利上昇（運用利回り追い風）", l2_flag: "Neutral", l2_cap: 100,
+          l3_signal: "Trend_Up",
+          metrics: "政策保有株売却・資本還元強化 / 75日線上向き",
+          comment: "金利上昇環境と資本効率改善が噛み合う展開。"
+        },
+        {
+          code: "9991", name: "サンプル財務悪化社",
+          Stock_Type: "Cyclical", Cycle_Phase: "Contraction",
+          veto: true, veto_reason: "2期連続の営業CFマイナス＋現預金減少・自己資本比率18%",
+          raw20: [2, 3, 9, 3, 2], qual50: 18,
+          l0: "景気後退圧力", l2_flag: "Geo_High", l2_cap: 0,
+          l3_signal: "Breakdown_Exit",
+          metrics: "自己資本比率18% / 営業CF連続悪化・手元資金減少",
+          comment: "シクリカル生存基準抵触によりVeto（Dランク除外）。"
+        }
+      ]
+    };
+
+    let config = structuredClone(DEFAULT_CONFIG);
+    let dataset = structuredClone(SAMPLE_DATA);
+
+    const state = {
+      tab: "list",
+      q: "",
+      sort: "score_desc",
+      strategy: "STD",
+      filters: new Set()
+    };
+
+    const NOTES_KEY = "screener_150pt_cyc_notes_v1";
+    const loadNotes = () => JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+    const saveNote = (code, text) => {
+      const notes = loadNotes();
+      notes[code] = text;
+      localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    };
+
+    function switchTab(tabName) {
+      state.tab = tabName;
+      const isList = tabName === "list";
+      document.getElementById("tabListBtn").classList.toggle("active", isList);
+      document.getElementById("tabManualBtn").classList.toggle("active", !isList);
+      document.getElementById("listControls").hidden = !isList;
+      document.getElementById("listView").hidden = !isList;
+      document.getElementById("manualView").hidden = isList;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    // シクリカル4項目＋優先順位ログ（Veto ＞ Cycle & Cap ＞ Trigger）
+    function evaluateStock(s, stratKey) {
+      const strat = config.strategies[stratKey] || config.strategies.STD;
+      const w = strat.w;
+      const Stock_Type = s.Stock_Type || "Defensive";
+      const Cycle_Phase = Stock_Type === "Cyclical" ? (s.Cycle_Phase || "Contraction") : (s.Cycle_Phase || "NA");
+      const Cyclical_Mode = Stock_Type === "Cyclical" ? "On" : "Off";
+
+      const logs = [];
+
+      // 1. Veto（最優先：生存基準・ノックアウト判定）
+      if (s.veto) {
+        logs.push(`1. Veto: 除外確定（${s.veto_reason || "ノックアウト基準抵触"}）`);
+        logs.push("2. Cycle & Cap: 除外のため適用外（Cap 0%）");
+        logs.push("3. Trigger: 執行対象外");
+        return {
+          ...s, Stock_Type, Cycle_Phase, Cyclical_Mode,
+          Cycle_Action_Rule: "Wait_Bottom",
+          quant100: 0, total150: s.qual50, rank: "D",
+          cap: 0, actionLabel: "対象外（Veto除外）", actionBadge: "除外",
+          logs
+        };
+      }
+      logs.push("1. Veto: 通過（生存・ノックアウト基準クリア）");
+
+      const quant100 = Math.round(s.raw20.reduce((acc, v, i) => acc + v * w[i], 0));
+      const total150 = quant100 + s.qual50;
+
+      let rank = "C";
+      if (total150 >= 120 && quant100 >= 80 && s.qual50 >= 40) rank = "SS";
+      else if (total150 >= 105 && quant100 >= 70 && s.qual50 >= 35) rank = "S";
+      else if (total150 >= 90 && quant100 >= 65 && s.qual50 >= 30) rank = "A";
+      else if (total150 >= 90 && s.qual50 <= 29) rank = "B";
+      else if (total150 >= 85 && s.qual50 >= 35) rank = "A";
+      else rank = "C";
+
+      // 2. Cycle & Cap（サイクル制御＆レイヤー2上限）
+      let cap = typeof s.l2_cap === "number" ? s.l2_cap : 100;
+      let Cycle_Action_Rule = "Trend_Follow";
+      let cycleNote = [];
+
+      if (Cycle_Phase === "Peak_Overheat") {
+        Cycle_Action_Rule = "No_New_Buy_Trim";
+        cycleNote.push("Cycle_Phase=Peak_Overheat → 新規見送り・利確優先（ランク維持）");
+      } else if (Cycle_Phase === "Bottom_Recovery") {
+        Cycle_Action_Rule = s.l3_signal === "Bottom_Reversal" ? "Accumulate_Staged" : "Wait_Bottom";
+        cycleNote.push(`Cycle_Phase=Bottom_Recovery → ${Cycle_Action_Rule}`);
+      } else if (Cycle_Phase === "Contraction") {
+        Cycle_Action_Rule = "Wait_Bottom";
+        cycleNote.push("Cycle_Phase=Contraction → 調整・底固め待ち");
+      } else {
+        Cycle_Action_Rule = "Trend_Follow";
+        cycleNote.push(`Cycle_Phase=${Cycle_Phase} → Trend_Follow`);
+      }
+
+      if (cap < 100) {
+        cycleNote.push(`L2(${s.l2_flag})により上限 ${cap}%`);
+      }
+      logs.push(`2. Cycle & Cap: ${cycleNote.join(" / ")}（上限 ${cap}%）`);
+
+      // 3. Trigger（レイヤー3執行条件・分割枠）
+      let actionLabel = "条件監視・待機";
+      let actionBadge = "様子見";
+
+      if (Cycle_Action_Rule === "No_New_Buy_Trim") {
+        actionLabel = "新規買い停止・利確/トレール優先";
+        actionBadge = "ピーク警戒";
+        logs.push("3. Trigger: Peak_Overheat優先のため新規エントリー停止、利確ライン監視");
+      } else if (Cyclical_Mode === "On" && Cycle_Phase === "Bottom_Recovery" && s.l3_signal === "Bottom_Reversal") {
+        actionLabel = `分割打診買い（初期20〜30%・上限${cap}%）`;
+        actionBadge = "底打ち打診";
+        logs.push("3. Trigger: 200日線下でも反転シグナル確認→分割打診を許可（200日線回復・決算で追加）");
+      } else if (s.l3_signal === "Overbought_Wait") {
+        actionLabel = "過熱圏につき押し目待ち";
+        actionBadge = "過熱・待ち";
+        logs.push("3. Trigger: L3過熱圏のため一括買い見送り・押し目待機");
+      } else if ((rank === "SS" || rank === "S") && ["Trend_Up_Pullback", "Trend_Up"].includes(s.l3_signal)) {
+        actionLabel = `本命エントリー・押し目買い（上限${cap}%）`;
+        actionBadge = "好機";
+        logs.push(`3. Trigger: ${rank}ランク×${s.l3_signal}で執行条件合致`);
+      } else if (rank === "A") {
+        actionLabel = `打診買い・条件監視（上限${cap}%）`;
+        actionBadge = "打診候補";
+        logs.push("3. Trigger: Aランク条件内、出来高・押し目水準を確認");
+      } else {
+        logs.push(`3. Trigger: 現行シグナル（${s.l3_signal}）は様子見水準`);
+      }
+
+      return {
+        ...s, Stock_Type, Cycle_Phase, Cyclical_Mode, Cycle_Action_Rule,
+        quant100, total150, rank, cap, actionLabel, actionBadge, logs
+      };
+    }
+
+    function matchesFilters(item) {
+      const q = state.q.trim().toLowerCase();
+      const noteText = (loadNotes()[item.code] || "").toLowerCase();
+      if (q) {
+        const hay = `${item.code} ${item.name} ${item.Stock_Type} ${item.Cycle_Phase} ${item.Cycle_Action_Rule} ${item.actionLabel} ${item.metrics} ${item.comment} ${noteText}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      const showD = state.filters.has("show_d");
+      if (item.rank === "D" && !showD && !q) return false;
+
+      for (const f of state.filters) {
+        if (f === "show_d") continue;
+        if (f === "actionable" && !(["SS", "S"].includes(item.rank) && item.actionBadge === "好機")) return false;
+        if (f === "cyc_bottom" && !(item.Stock_Type === "Cyclical" && item.Cycle_Phase === "Bottom_Recovery")) return false;
+        if (f === "peak_trim" && !(item.Cycle_Action_Rule === "No_New_Buy_Trim" || item.Cycle_Phase === "Peak_Overheat")) return false;
+        if (f === "cap_limited" && !(item.cap > 0 && item.cap < 100)) return false;
+        if (f.startsWith("type_") && item.Stock_Type !== f.replace("type_", "")) return false;
+      }
+      return true;
+    }
+
+    function render() {
+      const items = dataset.stocks
+        .map(s => evaluateStock(s, state.strategy))
+        .filter(matchesFilters);
+
+      items.sort((a, b) => {
+        if (state.sort === "score_desc") return b.total150 - a.total150;
+        if (state.sort === "quant_desc") return b.quant100 - a.quant100;
+        if (state.sort === "qual_desc") return b.qual50 - a.qual50;
+        if (state.sort === "cap_desc") return b.cap - a.cap;
+        if (state.sort === "code_asc") return String(a.code).localeCompare(String(b.code));
+        return 0;
+      });
+
+      document.getElementById("sourceMeta").textContent =
+        `${config.regime} | 更新: ${dataset.generated_at || "-"}`;
+      document.getElementById("countLabel").textContent = `該当: ${items.length}件`;
+      document.getElementById("strategyLabel").textContent =
+        (config.strategies[state.strategy] || config.strategies.STD).name;
+
+      const listEl = document.getElementById("stockList");
+      if (!items.length) {
+        listEl.innerHTML = `<div class="card"><div class="reason">条件に一致する銘柄がありません。</div></div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const badgeClass =
+          item.actionBadge === "好機" || item.actionBadge === "底打ち打診" ? "tag opp" :
+          (item.actionBadge === "ピーク警戒" || item.cap < 100 ? "tag warn" : "tag");
+
+        return `
+          <article class="card" data-code="${item.code}">
+            <div class="card-top">
+              <div>
+                <span class="stock-name">${item.name}</span>
+                <span class="stock-code">${item.code}</span>
+              </div>
+              <span class="rank-badge r-${item.rank}">${item.rank} · ${item.total150}pt</span>
+            </div>
+            <div class="tags">
+              <span class="tag cyc">${item.Stock_Type}</span>
+              <span class="tag">${item.Cycle_Phase}</span>
+              <span class="tag">Mode:${item.Cyclical_Mode}</span>
+              <span class="tag">${item.Cycle_Action_Rule}</span>
+              <span class="${badgeClass}">${item.actionBadge}</span>
+            </div>
+            <div class="action-line">
+              <span>${item.actionLabel}</span>
+              <span class="cap-pill">Cap ${item.cap}%</span>
+            </div>
+            <div class="sub-status">L2: ${item.l2_flag} / L3: ${item.l3_signal}</div>
+            <div class="reason">${item.logs[item.logs.length - 1] || item.comment}</div>
+          </article>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".card").forEach(card => {
+        card.addEventListener("click", () => openDetail(card.dataset.code));
+      });
+    }
+
+    function openDetail(code) {
+      const raw = dataset.stocks.find(s => String(s.code) === String(code));
+      if (!raw) return;
+      const item = evaluateStock(raw, state.strategy);
+      const savedNote = loadNotes()[item.code] || "";
+      const dims = ["成長性", "収益性・効率", "割安性", "安全性", "現金・還元"];
+      const w = (config.strategies[state.strategy] || config.strategies.STD).w;
+
+      const dimHtml = dims.map((label, i) => {
+        const pts = Math.round(item.raw20[i] * w[i]);
+        return `<div class="kv"><span>${label}（素点${item.raw20[i]}/20 × ${w[i].toFixed(2)}）</span><strong>${pts}点</strong></div>`;
+      }).join("");
+
+      const sheet = document.getElementById("detailSheet");
+      sheet.innerHTML = `
+        <div class="sheet-head">
+          <div>
+            <strong>${item.name}（${item.code}）</strong>
+            <span class="rank-badge r-${item.rank}" style="margin-left:6px;">${item.rank} · ${item.total150}pt</span>
+          </div>
+          <button class="btn-sm" id="closeSheetBtn" type="button">閉じる</button>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">判定サマリー＆優先順位ログ（Veto ＞ Cycle&amp;Cap ＞ Trigger）</div>
+          <div class="kv"><span>推奨アクション</span><strong>${item.actionLabel}</strong></div>
+          <div class="kv"><span>ポジション上限（Cap）</span><strong>${item.cap}%</strong></div>
+          <div class="kv"><span>Stock_Type / Cyclical_Mode</span><strong>${item.Stock_Type} / ${item.Cyclical_Mode}</strong></div>
+          <div class="kv"><span>Cycle_Phase / Cycle_Action_Rule</span><strong>${item.Cycle_Phase} / ${item.Cycle_Action_Rule}</strong></div>
+          <div class="prio-box">
+            <div class="prio-title">優先順位ログ</div>
+            <ul class="logs">${item.logs.map(l => `<li>${l}</li>`).join("")}</ul>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">レイヤー1：ファンダメンタル（150点満点）</div>
+          <div class="kv"><span>定量スコア</span><strong>${item.quant100} / 100点</strong></div>
+          <div class="kv"><span>定性スコア</span><strong>${item.qual50} / 50点</strong></div>
+          ${dimHtml}
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">レイヤー0・2・3 状況＆指標メモ</div>
+          <div class="kv"><span>L0 マクロ・為替</span><span>${item.l0 || "-"}</span></div>
+          <div class="kv"><span>L2 環境・地政学</span><span>${item.l2_flag || "-"}（Cap ${item.l2_cap ?? 100}%）</span></div>
+          <div class="kv"><span>L3 テクニカル</span><span>${item.l3_signal || "-"}</span></div>
+          <div class="reason" style="margin-top:6px;">${item.metrics || ""}</div>
+          <div class="reason" style="margin-top:4px;">${item.comment || ""}</div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">個別監視メモ（端末内保存）</div>
+          <textarea id="noteInput" placeholder="押し目水準・決算日・利確/撤退メモを入力...">${savedNote}</textarea>
+          <button class="btn-sm" id="saveNoteBtn" style="margin-top:6px;" type="button">メモを保存</button>
+          <div class="save-note" id="saveNoteMsg"></div>
+        </div>
+      `;
+
+      document.getElementById("detailOverlay").classList.add("open");
+      document.getElementById("closeSheetBtn").addEventListener("click", closeDetail);
+      document.getElementById("saveNoteBtn").addEventListener("click", () => {
+        saveNote(item.code, document.getElementById("noteInput").value);
+        document.getElementById("saveNoteMsg").textContent = "保存しました（端末内localStorage）";
+      });
+    }
+
+    function closeDetail() {
+      document.getElementById("detailOverlay").classList.remove("open");
+    }
+
+    async function loadExternalData() {
+      const ts = Date.now();
+      try {
+        const [sRes, cRes] = await Promise.allSettled([
+          fetch(`./data/stocks_all.json?t=${ts}`, { cache: "no-store" }),
+          fetch(`./data/framework_config.json?t=${ts}`, { cache: "no-store" })
+        ]);
+        if (sRes.status === "fulfilled" && sRes.value.ok) {
+          const json = await sRes.value.json();
+          if (Array.isArray(json.stocks)) dataset = json;
+        }
+        if (cRes.status === "fulfilled" && cRes.value.ok) {
+          const cfg = await cRes.value.json();
+          if (cfg.strategies) config = { ...DEFAULT_CONFIG, ...cfg, strategies: { ...DEFAULT_CONFIG.strategies, ...cfg.strategies } };
+        }
+      } catch (_) {
+        // オフライン・直接開き時はサンプルデータで継続
+      }
+      render();
+    }
+
+    document.getElementById("tabListBtn").addEventListener("click", () => switchTab("list"));
+    document.getElementById("tabManualBtn").addEventListener("click", () => switchTab("manual"));
+
+    document.getElementById("detailOverlay").addEventListener("click", e => {
+      if (e.target.id === "detailOverlay") closeDetail();
+    });
+    document.getElementById("searchInput").addEventListener("input", e => {
+      state.q = e.target.value;
+      render();
+    });
+    document.getElementById("sortSelect").addEventListener("change", e => {
+      state.sort = e.target.value;
+      render();
+    });
+    document.getElementById("strategySelect").addEventListener("change", e => {
+      state.strategy = e.target.value;
+      render();
+    });
+    document.querySelectorAll("#chipBar .chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const f = btn.dataset.filter;
+        if (state.filters.has(f)) {
+          state.filters.delete(f);
+          btn.classList.remove("active");
+        } else {
+          state.filters.add(f);
+          btn.classList.add("active");
+        }
+        render();
+      });
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.q = "";
+      state.filters.clear();
+      document.getElementById("searchInput").value = "";
+      document.querySelectorAll("#chipBar .chip").forEach(b => b.classList.remove("active"));
+      switchTab("list");
+      render();
+    });
+    document.getElementById("reloadBtn").addEventListener("click", loadExternalData);
+
+    loadExternalData();
+  </script>
+</body>
+</html>
